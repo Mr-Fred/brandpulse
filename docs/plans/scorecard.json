@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0",
+  "design_doc": "0001-brandpulse-v1-architecture.md",
+  "title": "BrandPulse v1 \u2014 Multi-Vertical E-Commerce Content Engine",
+  "tier": "full",
+  "summary": {
+    "total_slices": 9,
+    "total_est_loc": 2250,
+    "max_slice_loc": 290,
+    "rubric_count": 9
+  },
+  "slices": [
+    {
+      "id": "S1",
+      "name": "Slice 1",
+      "layer": "Core",
+      "files_scope": "`pyproject.toml`, `src/brandpulse/core/models.py`, `src/brandpulse/core/ports.py`, `tests/unit/test_models.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_models.py && uv run ruff check src tests",
+      "est_loc": 250,
+      "status": "pending"
+    },
+    {
+      "id": "S2",
+      "name": "Slice 2",
+      "layer": "Core",
+      "files_scope": "`src/brandpulse/core/verticals.py`, `src/brandpulse/core/compliance.py`, `tests/unit/test_compliance.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_compliance.py && uv run mypy --strict src",
+      "est_loc": 240,
+      "status": "pending"
+    },
+    {
+      "id": "S3",
+      "name": "Slice 3",
+      "layer": "Adapter",
+      "files_scope": "`src/brandpulse/adapters/memory_store.py`, `tests/unit/test_memory_store.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_memory_store.py && uv run ruff check src tests",
+      "est_loc": 210,
+      "status": "pending"
+    },
+    {
+      "id": "S4",
+      "name": "Slice 4",
+      "layer": "Adapter",
+      "files_scope": "`src/brandpulse/adapters/postgres_store.py`, `migrations/001_init.sql`, `tests/unit/test_postgres_store.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_postgres_store.py && uv run mypy --strict src",
+      "est_loc": 260,
+      "status": "pending"
+    },
+    {
+      "id": "S5",
+      "name": "Slice 5",
+      "layer": "Adapter",
+      "files_scope": "`src/brandpulse/adapters/mcp_toolbox.py`, `src/brandpulse/adapters/research_tools.py`, `toolbox/tools.yaml`, `tests/unit/test_research_tools.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_research_tools.py && uv run ruff check src tests",
+      "est_loc": 260,
+      "status": "pending"
+    },
+    {
+      "id": "S6",
+      "name": "Slice 6",
+      "layer": "Workflow",
+      "files_scope": "`src/brandpulse/workflows/nodes.py`, `src/brandpulse/workflows/graphs.py`, `tests/unit/test_workflow_graphs.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_workflow_graphs.py && uv run mypy --strict src",
+      "est_loc": 290,
+      "status": "pending"
+    },
+    {
+      "id": "S7",
+      "name": "Slice 7",
+      "layer": "Service",
+      "files_scope": "`src/brandpulse/services/campaign_service.py`, `src/brandpulse/adapters/publishers.py`, `tests/unit/test_campaign_service.py`",
+      "verification_command": "uv run pytest -q tests/unit/test_campaign_service.py && uv run ruff check src tests",
+      "est_loc": 280,
+      "status": "pending"
+    },
+    {
+      "id": "S8",
+      "name": "Slice 8",
+      "layer": "Entrypoint",
+      "files_scope": "`src/brandpulse/api/app.py`, `tests/e2e/test_api.py`",
+      "verification_command": "uv run pytest -q tests/e2e/test_api.py && uv run mypy --strict src",
+      "est_loc": 230,
+      "status": "pending"
+    },
+    {
+      "id": "S9",
+      "name": "Slice 9",
+      "layer": "Entrypoint",
+      "files_scope": "`src/brandpulse/cli/main.py`, `tests/e2e/test_cli.py`, `tests/unit/test_architecture_guards.py`",
+      "verification_command": "uv run pytest -q && uv run ruff check src tests && uv run mypy --strict src",
+      "est_loc": 230,
+      "status": "pending"
+    }
+  ],
+  "rubric": [
+    {
+      "id": "R1",
+      "criterion": "AC-1: Core DTOs reject `price <= 0`, empty `channels`, blank IDs, and deduplicate requested channels cleanly (`uv run pytest -q tests/unit/test_models.py` -> Exit 0 with all boundary validation tests passing)",
+      "status": "pending"
+    },
+    {
+      "id": "R2",
+      "criterion": "AC-2: VerticalPack fails fast on unknown verticals and NFKC compliance evaluator flags banned claims, price mismatches, and clean passes (`violations == ()`) (`uv run pytest -q tests/unit/test_compliance.py` -> Exit 0 with deterministic violation code and clean-pass assertions)",
+      "status": "pending"
+    },
+    {
+      "id": "R3",
+      "criterion": "AC-3: InMemoryStore enforces CAS version conflicts and idempotency keys across brand, product, and run lifecycles (`uv run pytest -q tests/unit/test_memory_store.py` -> Exit 0 with CAS conflict and lifecycle tests passing)",
+      "status": "pending"
+    },
+    {
+      "id": "R4",
+      "criterion": "AC-4: PostgresStore builds parameterized SQL with CAS guards and `migrations/001_init.sql` parses cleanly with schema_version and JSONB/pgvector tables (`uv run pytest -q tests/unit/test_postgres_store.py` -> Exit 0 with parameterized SQL and DDL validation green)",
+      "status": "pending"
+    },
+    {
+      "id": "R5",
+      "criterion": "AC-5: Research tools enforce timeouts (`<= 30s`) via `httpx.MockTransport`, degrade gracefully, and `toolbox/tools.yaml` validates read-only parameterized queries (`uv run pytest -q tests/unit/test_research_tools.py` -> Exit 0 with timeout, citation, and toolbox schema tests green)",
+      "status": "pending"
+    },
+    {
+      "id": "R6",
+      "criterion": "AC-6: 2-stage ADK 2.0 graphs skip research when disabled, pause at `AWAITING_APPROVAL`, fan out channels in parallel, and halt stubborn critics at `revision_count == 2` with `FAILED_COMPLIANCE` using `FakeLlm` offline (`uv run pytest -q tests/unit/test_workflow_graphs.py` -> Exit 0 with zero network calls and all graph invariants verified)",
+      "status": "pending"
+    },
+    {
+      "id": "R7",
+      "criterion": "AC-7: CampaignService enforces snapshots, `revise_brief`/`approve_brief` CAS, compliance re-check before publish, and SSRF rejection of `http://`, `localhost`, `::1`, RFC1918, `169.254.169.254`, and private DNS targets (`uv run pytest -q tests/unit/test_campaign_service.py` -> Exit 0 with service CAS and SSRF blocking assertions green)",
+      "status": "pending"
+    },
+    {
+      "id": "R8",
+      "criterion": "AC-8: FastAPI `/v1` routes bind loopback by default, redact secrets in responses, and complete start -> revise -> approve -> publish E2E (`uv run pytest -q tests/e2e/test_api.py` -> Exit 0 with all HTTP E2E flows passing)",
+      "status": "pending"
+    },
+    {
+      "id": "R9",
+      "criterion": "AC-9: `brandpulse` CLI runs E2E, `core/` has zero I/O/ADK imports, all modules are `<= 250` LOC, and strict lint, mypy, harness, and drift checks pass (`uv run pytest -q && uv run ruff check src tests && uv run mypy --strict src && hb check --strict . && hb drift --mode strict docs/designs/0001-brandpulse-v1-architecture.md src/brandpulse` -> Exit 0 across full test suite, static checks, and strict drift)",
+      "status": "pending"
+    }
+  ]
+}
