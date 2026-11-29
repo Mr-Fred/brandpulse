@@ -3,23 +3,23 @@
 On-demand architecture and directory map (not loaded into `always_on` context).
 
 ## Planned Layout (v1)
-- `pyproject.toml` — `uv`-managed Python 3.11+ package config (`brandpulse`), runtime/dev deps, `ruff`, `mypy`, and `pytest` configuration.
-- `src/brandpulse/core/` — Pure functional domain core (zero I/O, network, or DB imports):
-  - `models.py` — `RunStatus`, `BrandProfile`, `Product`, `CampaignRun`, `ContentRequest`, `CampaignBundle`, `SourceSnippet`, `PublishReceipt`.
-  - `ports.py` — Cohesive `BrandPulseStore`, `KnowledgeRetriever`, `PublisherAdapter`, and `ResearchProvider` protocols.
-  - `verticals.py` — `VerticalPack` schema and built-in packs (`general_ecommerce`, `streetwear`).
-  - `compliance.py` — Deterministic NFKC-normalized banned-claim, citation, and product-fact validator.
+- `pyproject.toml` — `uv`-managed Python 3.11+ package (`brandpulse`), runtime/dev deps (including pinned `harness-builder==1.0.0`), `ruff`, `mypy`, and `pytest` config.
+- `src/brandpulse/core/` — Pure functional domain core (zero I/O, network, DB, or ADK imports; every module `<= 250` LOC):
+  - `models.py` — `RunStatus`, `Channel`, `PublishStatus`, `BrandProfile`, `Product`, `ContentRequest`, `CampaignRun`, `CampaignBrief`, `CampaignBundle`, `ComplianceReport`, `PublishTarget`, `PublishReceipt`.
+  - `ports.py` — `BrandPulseStore`, `KnowledgeRetriever` (Phase 2 seam), `PublisherAdapter`, `ResearchProvider`.
+  - `verticals.py` — Immutable versioned `VerticalPack` constants (`general_ecommerce`, `streetwear`).
+  - `compliance.py` — Deterministic banned-claim (zero-width/diacritic/NFKC + word-boundary), product-price, and URL/citation validator.
 - `src/brandpulse/adapters/` — Imperative shell adapters:
-  - `memory_store.py` — In-memory/JSON `BrandPulseStore` with atomic CAS for hermetic tests and offline CLI runs.
-  - `postgres_store.py` — PostgreSQL (`JSONB` + optional `pgvector`) `BrandPulseStore` (Cloud SQL -> drop-in AlloyDB AI).
-  - `mcp_toolbox.py` — MCP Toolbox for Databases read-only agent search integration (`toolbox/tools.yaml`).
-  - `research_tools.py` — Google Search grounding, scientific literature, and forum research tool wrappers.
-  - `publishers.py` — Markdown, JSON, and SSRF-hardened Webhook publishers.
-- `src/brandpulse/workflows/` — 2-stage Google ADK 2.0 graph workflows (`nodes.py`, `graphs.py`).
-- `src/brandpulse/services/` — Application orchestration (`campaign_service.py`) combining ADK `Runner`, `SessionService`, and `VertexAiMemoryBankService`.
-- `src/brandpulse/api/` — Thin FastAPI HTTP service (`/v1/...`).
-- `src/brandpulse/cli/` — Thin CLI (`brandpulse`).
-- `migrations/` — PostgreSQL SQL migrations (`001_init.sql`).
-- `toolbox/` — MCP Toolbox for Databases tool definitions (`tools.yaml`).
-- `tests/` — Paired `unit/` and `e2e/` hermetic pytest suites.
-- `docs/` — Tier 3 design specs (`docs/designs/`), compiled plans/scorecards (`docs/plans/`), and ADRs (`docs/adr/`).
+  - `sqlite_store.py` — Stdlib SQLite `BrandPulseStore` for offline multi-command CLI runs and hermetic tests.
+  - `postgres/` — Modular PostgreSQL `BrandPulseStore` (`dsn.py`, `catalog.py`, `runs.py`, `receipts.py`, `store.py`) using `brandpulse` schema (ADK sessions isolated in `adk` schema).
+  - `net_guard.py` — DNS-pinned `PinnedSafeNetworkBackend` (`httpcore.AsyncNetworkBackend`), strict public-IP unwrapping, port-443, `follow_redirects=False`, and 1 MiB streaming/decompressed caps.
+  - `research_tools.py` — Timeout-bounded web/forum/scientific fetchers + sanitizer.
+  - `publishers.py` — Inline/confined Markdown & JSON (`EXPORT_ROOT` + `O_NOFOLLOW`) and HMAC-SHA256 Webhook publishers.
+- `src/brandpulse/observability/` — `telemetry.py` (OpenTelemetry traces, correlated JSON logs with secret redaction, OTel metrics).
+- `src/brandpulse/workflows/` — 2-stage Google ADK 2.0 graph workflows (`brief_graph.py`, `generation_graph.py`).
+- `src/brandpulse/services/` — `campaign_service.py` (CAS transitions, leases, `brand:{brand_id}` session isolation, live compliance kill-switch).
+- `src/brandpulse/api/` — Thin FastAPI HTTP service (`/v1/...`, fail-closed non-loopback auth).
+- `src/brandpulse/cli/` — Thin `brandpulse` CLI (offline SQLite or `--api-url`).
+- `migrations/001_init.sql` — PostgreSQL schema (`brandpulse` + `adk` schemas, no `pgvector` in v1).
+- `tests/` — `unit/`, `integration/` (ephemeral real PostgreSQL), and `e2e/` suites plus architecture guards.
+- `docs/` — Tier 3 design spec + contracts companion (`docs/designs/`), compiled plan/scorecard (`docs/plans/`), and ADRs (`docs/adr/`).
